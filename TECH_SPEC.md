@@ -969,6 +969,12 @@ Use:
 - SQL DATE for date-semantic fields
 - TIMESTAMPTZ for true timestamps
 
+The authenticated `GET /api/today` resolves an omitted date with the
+account timezone (UTC fallback). Desktop uses this for initial Today,
+the Today shortcut, and refresh while following the account day.
+Explicit dates continue to select the exact plan. Execution still uses
+the selected plan date and is governed by the server's existing checks.
+
 No midnight cron is required.
 
 Historical Daily Plan records are persisted explicitly.

@@ -30,7 +30,7 @@ beforeEach(() => {
   days = new Map([[localDate(), fixture(localDate())]]); rejected = null; loseResponse = false; pause = null; requests = [];
   vi.stubGlobal("fetch", vi.fn(async (url: URL, options: RequestInit) => {
     expect((options.headers as Record<string, string>).Authorization).toBe("Bearer cancel-session");
-    if (url.pathname === "/api/today") return Response.json(days.get(url.searchParams.get("date")!)!);
+    if (url.pathname === "/api/today") return Response.json(days.get(url.searchParams.get("date") ?? localDate())!);
     const input = JSON.parse(options.body as string);
     requests.push({ path: url.pathname, input });
     expect(url.pathname).toBe("/api/commands/daily-item/cancel");

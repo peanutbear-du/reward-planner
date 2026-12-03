@@ -11,6 +11,20 @@ const qualification = {
 };
 
 describe("getToday", () => {
+  it.each([["Asia/Shanghai", "2026-11-25"], ["UTC", "2026-11-24"], [null, "2026-11-24"]])(
+    "uses the account date for implicit Today at UTC+8 midnight with timezone %s", async (timezone, date) => {
+      const plan = vi.fn(async () => ({ id: "plan", status: "committed" as const, ...qualification,
+        snapshotCreatedAt: "2026-11-24T16:15:00Z" }));
+      const result = await getToday(undefined, createDataSource({
+        getTimezone: async () => timezone,
+        getDailyPlan: plan,
+      }), new Date("2026-11-24T16:30:00Z"));
+      expect(plan).toHaveBeenCalledExactlyOnceWith(date);
+      expect(result.date).toBe(date);
+      expect(result.execution).toEqual({ currentDate: date, available: true });
+    },
+  );
+
   it("reads rescheduled historical truth after later global completion without changing snapshots or Daily counters", async () => {
     const result = await getToday("2026-09-21", createDataSource({
       getDailyPlan: async () => ({ id: "history", status: "committed", snapshotCreatedAt: "2026-09-21T00:00:00Z", ...qualification }),

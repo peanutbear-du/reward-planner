@@ -15,6 +15,17 @@ const responseBody: TodayResponse = {
 };
 
 describe("getToday", () => {
+  it("omits date to request the account's current day", async () => {
+    await getToday({
+      apiBaseUrl: "http://localhost:3001",
+      accessToken: "test-token",
+      fetchImplementation: async input => {
+        expect(String(input)).toBe("http://localhost:3001/api/today");
+        return Response.json(responseBody);
+      },
+    });
+  });
+
   it("sends the date and authenticated bearer token", async () => {
     const requests: Array<{ input: URL | RequestInfo; init?: RequestInit }> = [];
     const fetchImplementation: typeof fetch = async (input, init) => {

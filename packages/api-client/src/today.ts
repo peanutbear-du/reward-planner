@@ -3,7 +3,7 @@ import type { TodayResponse } from "@reward-planner/types";
 export interface GetTodayOptions {
   apiBaseUrl: string;
   accessToken: string;
-  date: string;
+  date?: string;
   signal?: AbortSignal;
   fetchImplementation?: typeof fetch;
 }
@@ -26,7 +26,7 @@ export async function getToday({
   fetchImplementation = fetch,
 }: GetTodayOptions): Promise<TodayResponse> {
   const requestUrl = new URL("/api/today", ensureTrailingSlash(apiBaseUrl));
-  requestUrl.searchParams.set("date", date);
+  if (date !== undefined) requestUrl.searchParams.set("date", date);
 
   const response = await fetchImplementation(requestUrl, {
     cache: "no-store",

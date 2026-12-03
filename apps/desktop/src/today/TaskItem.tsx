@@ -5,6 +5,7 @@ interface TaskItemProps {
   editable: boolean;
   disabled: boolean;
   executionAvailable: boolean;
+  executionHintId?: string;
   cancelAvailable: boolean;
   onCancelItem: () => void;
   onReschedule: () => void;
@@ -18,21 +19,24 @@ const results = {
   cancelled: "已取消", incomplete: "未完成",
 };
 
-export function TaskItem({ item, editable, disabled, executionAvailable, cancelAvailable, onCompletion, onPriority, onRemove, onReschedule, onCancelItem }: TaskItemProps) {
+export function TaskItem({ item, editable, disabled, executionAvailable, executionHintId, cancelAvailable, onCompletion, onPriority, onRemove, onReschedule, onCancelItem }: TaskItemProps) {
   const resultLabel = item.resultStatus === "rescheduled" && item.rescheduledToDate
     ? `已改期 → ${item.rescheduledToDate}` : results[item.resultStatus];
+  const executable = item.resultStatus === "pending" || item.resultStatus === "completed";
+  const disabledTitle = !executable ? `此任务${resultLabel}，无法勾选。` : disabled ? "请等待计划更新。" : undefined;
   return (
     <li className={`task-item ${item.priority === "must_do" ? "task-item-must" : ""}`}>
       <input className="task-marker" type="checkbox" aria-label={`完成任务：${item.title}`}
         checked={item.resultStatus === "completed"}
-        disabled={disabled || !executionAvailable || !["pending", "completed"].includes(item.resultStatus)}
+        disabled={disabled || !executionAvailable || !executable}
+        title={disabledTitle} aria-describedby={executionHintId}
         onChange={(event) => onCompletion(event.target.checked)} />
       <div className="task-copy">
         <span>{item.title}</span>
         <small>
           {item.resultStatus !== "pending" ? `${resultLabel} · ` : ""}
           {item.plannedStartTime ? `${item.plannedStartTime.slice(0, 5)}${item.plannedEndTime ? `–${item.plannedEndTime.slice(0, 5)}` : ""}` : "未安排时间"}
-          {item.origin === "added_later" ? ` · ${item.priority === "must_do" ? "必须完成" : "计划"}` : ""}
+          {item.origin === "added_later" && <span className="task-added-label"> · 新增</span>}
         </small>
       </div>
       {item.canReschedule ? <button className="text-button" type="button" disabled={disabled}

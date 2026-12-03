@@ -43,7 +43,7 @@ window.fetch = async (input, options) => {
   const url = new URL(String(input), location.origin);
   if (!url.pathname.startsWith("/api/")) throw new Error("Offline fixture forbids external requests.");
   if (url.pathname === "/api/today") {
-    const requested = url.searchParams.get("date")!;
+    const requested = url.searchParams.get("date") ?? date;
     return Response.json({ ...model, date: requested, execution: { currentDate: date,
       available: model.dailyPlan?.status === "committed" && requested === date } });
   }

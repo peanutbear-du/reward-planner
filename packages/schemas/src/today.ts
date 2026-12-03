@@ -9,7 +9,7 @@ export const todayDateSchema = z
 
 export const todayQuerySchema = z
   .object({
-    date: todayDateSchema,
+    date: todayDateSchema.optional(),
   })
   .strict();
 

@@ -165,6 +165,7 @@ It does NOT mean "start the day."
 Items added after the Initial Snapshot:
 
 - are marked Added Later
+- appear in Must-do or Plan by priority on Today, with a 新增 label
 - appear separately in Day Review
 - enter the Daily completion denominator
 - can contribute to Daily Qualified
