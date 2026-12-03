@@ -17,7 +17,7 @@ describe("todayQuerySchema", () => {
   );
 
   it("rejects a missing date and unknown query fields", () => {
-    expect(todayQuerySchema.safeParse({}).success).toBe(false);
+    expect(todayQuerySchema.parse({})).toEqual({});
     expect(
       todayQuerySchema.safeParse({ date: "2026-09-29", user_id: "other" })
         .success,

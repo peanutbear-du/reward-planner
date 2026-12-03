@@ -8,12 +8,14 @@ import type {
 } from "./today-data-source";
 
 export async function getToday(
-  date: string,
+  requestedDate: string | undefined,
   dataSource: TodayDataSource,
   now = new Date(),
 ): Promise<TodayResponse> {
-  const [timezone, dailyPlan, timedPlanningItems] = await Promise.all([
-    dataSource.getTimezone(),
+  const timezone = await dataSource.getTimezone();
+  const currentDate = serverCalendarDate(now, timezone ?? "UTC");
+  const date = requestedDate ?? currentDate;
+  const [dailyPlan, timedPlanningItems] = await Promise.all([
     dataSource.getDailyPlan(date),
     dataSource.getTimedPlanningItemsForDate(date),
   ]);
@@ -44,7 +46,6 @@ export async function getToday(
     plan: [],
     addedLater: [],
   };
-  const currentDate = serverCalendarDate(now, timezone ?? "UTC");
 
   for (const item of dailyPlanItems) {
     const todayItem = toTodayItem(

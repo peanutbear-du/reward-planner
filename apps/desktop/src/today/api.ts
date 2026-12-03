@@ -14,7 +14,7 @@ export function todayApi(accessToken: string) {
     apiBaseUrl: import.meta.env.VITE_API_BASE_URL || window.location.origin,
   };
   return {
-    get: (date: string, signal: AbortSignal) => getToday({ ...options, date, signal }),
+    get: (date: string | undefined, signal: AbortSignal) => getToday({ ...options, date, signal }),
     create: (title: string) => createTask({ ...options, input: { title, schedule: null } }),
     put: (date: string, taskId: string, priority: DailyPlanItemPriority, committed: boolean) =>
       committed

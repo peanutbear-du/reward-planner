@@ -18,7 +18,7 @@ interface TodayRouteDependencies {
   ): Promise<AuthenticatedRequestContext | null>;
   query(
     context: AuthenticatedRequestContext,
-    date: string,
+    date: string | undefined,
   ): Promise<TodayResponse>;
 }
 

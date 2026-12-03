@@ -716,6 +716,18 @@ qualification or reward rules.
 
 ---
 
+## RP-UI-04 — Today plan interactions and execution availability
+
+Status: IN PROGRESS
+
+Use the account's business day for the default Today view. Show why execution
+is unavailable. Group Added Later items by priority with a visible 新增 label
+and count, and keep task creation in the plan toolbar.
+
+See [UI-04 verification](docs/reviews/RP-UI-04/README.md).
+
+---
+
 # M4 — Projects + Milestones
 
 ## RP-M4-01 — Project and Milestone schema

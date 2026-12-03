@@ -314,6 +314,8 @@ h2 { margin: 0; font-size: 18px; font-weight: 500; line-height: 28px; }
 .task-marker:checked { border-color: var(--color-accent-strong); background: var(--color-accent-strong); }
 .task-marker:disabled { cursor: not-allowed; }
 .task-copy { display: grid; gap: 2px; min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.execution-hint { margin: 0 0 8px; font-size: 12px; color: var(--color-text-secondary); }
+.task-added-label { color: var(--color-accent-strong); }
 .task-copy small, .schedule-task small { display: block; font-size: 11px; line-height: 18px; color: var(--color-text-secondary); }
 .task-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .task-actions select, .create-task-form select { min-height: 30px; padding: 4px 6px; border: 1px solid var(--color-border-default); border-radius: 6px; color: var(--color-text-primary); background: var(--color-bg-surface); font-size: 11px; line-height: 20px; }
@@ -321,8 +323,6 @@ h2 { margin: 0; font-size: 18px; font-weight: 500; line-height: 28px; }
 .plan-divider { position: relative; height: 0; clip-path: inset(-1px 0); }
 .plan-divider img { display: block; position: absolute; top: -0.5px; }
 .empty-copy { color: var(--color-text-secondary); font-size: 12px; line-height: 20px; margin: 12px 0; }
-.add-task-entry { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--color-bg-subtle); color: var(--color-text-secondary); font-size: 11px; line-height: 18px; text-align: left; }
-.add-task-entry > span { color: var(--color-accent-strong); font-size: 12px; font-weight: 500; line-height: 20px; }
 .create-task-form { padding: 8px 10px; border: 1px solid var(--color-border-default); border-radius: 8px; background: var(--color-bg-surface); }
 .create-task-form fieldset { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; margin: 0; border: 0; }
 .create-task-form input { flex: 1; min-width: 0; width: 100%; padding: 4px 0; border: 0; background: transparent; color: var(--color-text-primary); font-size: 14px; line-height: 24px; }

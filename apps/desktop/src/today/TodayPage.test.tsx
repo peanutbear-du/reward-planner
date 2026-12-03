@@ -35,7 +35,7 @@ beforeEach(() => {
     expect((options.headers as Record<string, string>).Authorization).toBe("Bearer browser-session");
     if (url.pathname === "/api/today") {
       if (failReads) return new Response(null, { status: 503 });
-      const date = url.searchParams.get("date")!;
+      const date = url.searchParams.get("date") ?? executionDate;
       const data = days.get(date) ?? empty(date);
       data.execution = { currentDate: executionDate, available: date === executionDate && data.dailyPlan?.status === "committed" };
       for (const item of [...data.items.mustDo, ...data.items.plan, ...data.items.addedLater]) {
@@ -87,7 +87,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 async function ready() {
   await screen.findByText("计划草稿");
-  await waitFor(() => expect((screen.getByRole("button", { name: "添加任务" }) as HTMLButtonElement).disabled).toBe(false));
+  await waitFor(() => expect((screen.getByRole("button", { name: "新增任务" }) as HTMLButtonElement).disabled).toBe(false));
 }
 async function confirmPlan() {
   fireEvent.click(screen.getByRole("button", { name: "确认今日计划" }));
@@ -96,11 +96,12 @@ async function confirmPlan() {
   await screen.findByText("计划已确认");
 }
 function openCreate() {
-  fireEvent.click(screen.getByRole("button", { name: "添加任务" }));
+  fireEvent.click(screen.getByRole("button", { name: "新增任务" }));
 }
-async function add(title: string, later = false) {
+async function add(title: string, later = false, priority: "plan" | "must_do" = "plan") {
   openCreate();
   fireEvent.change(screen.getByLabelText("任务名称"), { target: { value: title } });
+  fireEvent.change(screen.getByLabelText("加入分组"), { target: { value: priority } });
   fireEvent.click(screen.getByRole("button", { name: later ? "创建并稍后新增" : "创建并加入草稿" }));
   await screen.findByText(title);
   await waitFor(() => expect(screen.queryByLabelText("任务名称")).toBeNull());
@@ -194,7 +195,7 @@ describe("Today Desktop", () => {
     fireEvent.keyDown(screen.getByLabelText("任务名称"), { key: "Escape" });
     expect(screen.queryByLabelText("任务名称")).toBeNull();
     expect(created).toBe(0);
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "添加任务" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "新增任务" }));
     openCreate();
     expect((screen.getByLabelText("任务名称") as HTMLInputElement).value).toBe("Keep inline draft");
   });
@@ -244,11 +245,11 @@ describe("Today Desktop", () => {
   it("keeps the add form collapsed by default and preserves input when toggled", async () => {
     render(<TodayPage accessToken="browser-session" />); await ready();
     expect(screen.queryByRole("form", { name: "新增任务" })).toBeNull();
-    expect(screen.getByRole("button", { name: "添加任务" }).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("button", { name: "新增任务" }).getAttribute("aria-expanded")).toBe("false");
     openCreate();
     expect(document.activeElement).toBe(screen.getByLabelText("任务名称"));
     fireEvent.change(screen.getByLabelText("任务名称"), { target: { value: "Unsubmitted draft" } });
-    fireEvent.click(screen.getByRole("button", { name: "收起添加" }));
+    fireEvent.click(screen.getByRole("button", { name: "新增任务" }));
     expect(screen.queryByLabelText("任务名称")).toBeNull();
     expect(created).toBe(0);
     openCreate();
@@ -295,13 +296,21 @@ describe("Today Desktop", () => {
     expect(screen.queryByLabelText("Prepare report的优先级")).toBeNull();
     expect(screen.queryByRole("button", { name: "确认今日计划" })).toBeNull();
     await add("Read later", true);
-    expect(within(screen.getByRole("region", { name: "稍后新增" })).getByText("Read later")).toBeTruthy();
+    await add("Later must", true, "must_do");
+    const plan = within(screen.getByRole("region", { name: "计划" }));
+    const mustDo = within(screen.getByRole("region", { name: "必须完成" }));
+    expect(plan.getByText("Read later")).toBeTruthy();
+    expect(mustDo.getByText("Later must")).toBeTruthy();
+    expect(plan.getByRole("heading").textContent).toBe("计划2");
+    expect(mustDo.getByRole("heading").textContent).toBe("必须完成1");
+    expect(screen.getAllByText(/新增$/)).toHaveLength(2);
+    expect(screen.queryByRole("region", { name: "稍后新增" })).toBeNull();
     expect(day().items.plan[0].taskId).toBe("task-1");
-    expect(created).toBe(3);
+    expect(created).toBe(4);
     view.unmount(); render(<TodayPage accessToken="browser-session" />);
     await screen.findByText("计划已确认"); await screen.findByText("Read later");
     expect(screen.getAllByText("尚未实现")).toHaveLength(1);
-    expect(screen.getAllByRole("checkbox")).toHaveLength(2);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(3);
   });
 
   it("retries a failed join using the existing Task", async () => {
@@ -311,7 +320,7 @@ describe("Today Desktop", () => {
     fireEvent.click(screen.getByRole("button", { name: "创建并加入草稿" }));
     await screen.findByRole("alert");
     expect(created).toBe(1);
-    expect((screen.getByRole("button", { name: "收起添加" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "新增任务" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "后一天" }) as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "重试加入此任务" }));
     await screen.findByText("Keep identity");
@@ -400,14 +409,24 @@ describe("Today Desktop", () => {
     await confirmPlan();
     await screen.findByText("计划已确认");
     executionDate = shiftDate(localDate(), -1);
+    const todayRequest = fetchMock.mock.calls.find(([url]) => url.pathname === "/api/today");
+    expect(todayRequest?.[0].searchParams.has("date")).toBe(false);
     fireEvent.click(screen.getByRole("button", { name: "刷新" }));
-    await waitFor(() => expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true));
-    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
+    await ready();
+    expect((screen.getByLabelText("选择日期") as HTMLInputElement).value).toBe(executionDate);
+    fireEvent.click(screen.getByRole("button", { name: "后一天" }));
+    await screen.findByText(/仅可勾选账号时区/);
+    expect((screen.getByRole("checkbox") as HTMLInputElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "今天" }));
+    await ready();
+    expect((screen.getByLabelText("选择日期") as HTMLInputElement).value).toBe(executionDate);
   });
 
   it("reschedules a historical pending item using server Today, waits for success and reloads history", async () => {
     executionDate = shiftDate(localDate(), 1); // Browser date is historical in this user's timezone.
     const view = render(<TodayPage accessToken="browser-session" />); await ready();
+    fireEvent.click(screen.getByRole("button", { name: "前一天" }));
+    await ready();
     await add("Historical pending"); await confirmPlan();
     const marker = screen.getByRole("checkbox") as HTMLInputElement;
     expect(marker.disabled).toBe(true);
@@ -440,6 +459,8 @@ describe("Today Desktop", () => {
     expect(JSON.parse(call[1].body as string)).toEqual({ date: localDate(), taskId: "task-1", targetDate });
     expect(days.has(targetDate)).toBe(false);
     view.unmount(); render(<TodayPage accessToken="browser-session" />);
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "前一天" }));
     await screen.findByText(new RegExp(`已改期 → ${targetDate}`));
   });
 
@@ -484,8 +505,12 @@ describe("Today Desktop", () => {
       await waitFor(() => expect((screen.getByRole("button", { name: "刷新" }) as HTMLButtonElement).disabled).toBe(false));
     }
     day().items.plan[0].resultStatus = "pending";
+    fireEvent.click(screen.getByLabelText("选择日期"));
     executionDate = shiftDate(localDate(), -1);
-    fireEvent.click(screen.getByRole("button", { name: "刷新" }));
+    // Refetch the same explicit date while the account day differs.
+    fireEvent.click(screen.getByRole("button", { name: "前一天" }));
+    await ready();
+    fireEvent.click(screen.getByRole("button", { name: "后一天" }));
     await waitFor(() => expect((screen.getByRole("button", { name: "刷新" }) as HTMLButtonElement).disabled).toBe(false));
     expect(screen.queryByRole("button", { name: "改期Eligibility" })).toBeNull();
   });

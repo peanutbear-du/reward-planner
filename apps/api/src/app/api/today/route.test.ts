@@ -20,7 +20,7 @@ const authenticatedContext = {
 } as AuthenticatedRequestContext;
 
 describe("GET /api/today", () => {
-  it("returns 400 when date is missing or invalid", async () => {
+  it("defaults an omitted date and rejects an invalid date", async () => {
     const authenticate = vi.fn(async () => authenticatedContext);
     const query = vi.fn(async () => responseBody);
     const handler = createTodayGetHandler({ authenticate, query });
@@ -30,10 +30,10 @@ describe("GET /api/today", () => {
       request("?date=2026-02-29", "valid-token"),
     );
 
-    expect(missing.status).toBe(400);
+    expect(missing.status).toBe(200);
     expect(invalid.status).toBe(400);
-    expect(authenticate).not.toHaveBeenCalled();
-    expect(query).not.toHaveBeenCalled();
+    expect(authenticate).toHaveBeenCalledOnce();
+    expect(query).toHaveBeenCalledExactlyOnceWith(authenticatedContext, undefined);
   });
 
   it("returns 401 when the Bearer token is missing", async () => {
